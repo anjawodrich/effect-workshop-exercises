@@ -2,9 +2,19 @@ import { Array, Effect, Either, Option } from "effect";
 import * as T from "../testDriver.ts";
 
 /**
- * # Exercise 1:
+ * # Übung 1:
  *
- * Come up with a way to run this effect until it succeeds, no matter how many times it fails!
+ * Führe diesen Effect so lange aus, bis er erfolgreich ist, egal wie oft er scheitert!
+ *
+ * 💡 Tipps:
+ * - Effect hat eingebaute Mechanismen zum Wiederholen von Effects bei Fehlern.
+ *   Schau dir `Effect.retry` an.
+ * - `Effect.retry` akzeptiert entweder ein Schedule-Objekt oder eine Konfiguration
+ *   wie `{ times: ... }` oder `{ while: ... }`.
+ * - Du kannst auch rekursiv vorgehen: `Effect.matchEffect` erlaubt es, auf Erfolg
+ *   und Fehler unterschiedlich zu reagieren. Bei Fehler einfach nochmal aufrufen.
+ * - Es gibt sogar eine einzeilige Convenience-Funktion im Effect-Modul. Schau nach
+ *   Funktionen, die "eventually" im Namen haben.
  */
 
 let i = 0;
@@ -14,12 +24,21 @@ const eventuallySucceeds = Effect.suspend(() =>
 
 const testOne = eventuallySucceeds;
 
-await T.testRunAssert(1, testOne, { success: 5 });
+// await T.testRunAssert(1, testOne, { success: 5 });
 
 /**
- * # Exercise 2
+ * # Übung 2:
  *
- * Instead of short-circuiting on the first error, collect all errors, and fail with an array of them
+ * Anstatt beim ersten Fehler abzubrechen, sammle alle Fehler und schlag mit einem Array davon fehl.
+ *
+ * 💡 Tipps:
+ * - Standardmäßig bricht `Effect.all` beim ersten Fehler ab ("short-circuit").
+ *   Das Verhalten lässt sich aber über eine Option steuern.
+ * - Schau dir den `mode`-Parameter von `Effect.all` an. Es gibt verschiedene Modi
+ *   wie `either` oder `validate`, die alle Effects ausführen.
+ * - Im `validate`-Modus werden Fehler als `Option` verpackt: `Some(fehler)` bedeutet
+ *   Fehler, `None` bedeutet Erfolg. Du musst also noch filtern.
+ * - `Option.isSome` und `.map` helfen dir, nur die tatsächlichen Fehler herauszufiltern.
  */
 
 const maybeFail = (j: number) =>

@@ -25,44 +25,30 @@ type E = {
 };
 
 /**
- * # Exercise 1:
+ * # Übung 1:
  *
- * Make a schema that parses to each of the following types
+ * Erstelle ein Schema, das zu jedem der vorgegebenen TypeScript-Typen passt.
+ *
+ * 💡 Tipps:
+ * - `Schema.Struct` entspricht einem TypeScript-Objekt-Typ.
+ * - Primitive Typen: `Schema.Boolean`, `Schema.Number`, `Schema.String`, `Schema.Symbol`.
+ * - Für Union-Typen (`A | B`) nutze `Schema.Union(A, B)`.
+ * - Für Literal-Typen (`"a" | "b"`) nutze `Schema.Literal("a", "b", "c")`.
+ * - Template Literals wie `${B}-${B}-${number}` lassen sich mit
+ *   `Schema.TemplateLiteral(...)` abbilden.
+ * - Für Tupel: `Schema.Tuple(Schema.Array(A), Schema.keyof(A))`.
+ * - Für rekursive Typen (wie D) musst du `Schema.suspend(() => D)` verwenden,
+ *   damit TypeScript nicht in eine Endlosschleife gerät.
+ * - `Schema.partial(A)` macht alle Felder optional – oder du nutzt
+ *   `Schema.optionalWith` für einzelne Felder.
+ * - `Schema.Null` modelliert den `null`-Typ, `Schema.Union(..., Schema.Null)`
+ *   entspricht `T | null`.
  */
-const A = Schema.Struct({
-  bool: Schema.Boolean,
-  num: Schema.Number,
-  str: Schema.String,
-  sym: Schema.Symbol,
-});
-const B = Schema.Literal("a", "b", "c");
-const C = Schema.Struct({
-  code: Schema.TemplateLiteral(
-    B,
-    Schema.Literal("-"),
-    B,
-    Schema.Literal("-"),
-    Schema.Number,
-  ),
-  data: Schema.Tuple(Schema.Array(A), Schema.keyof(A)),
-});
-const D: Schema.Schema<D> = Schema.Struct({
-  value: Schema.String,
-  next: Schema.Union(
-    Schema.suspend(() => D),
-    Schema.Null,
-  ),
-});
-
-const E = Schema.Struct({
-  ab: Schema.Union(A, B),
-  partial: Schema.Struct({
-    bool: Schema.optionalWith(Schema.Boolean, { exact: true }),
-    num: Schema.optionalWith(Schema.Number, { exact: true }),
-    str: Schema.optionalWith(Schema.String, { exact: true }),
-    sym: Schema.optionalWith(Schema.Symbol, { exact: true }),
-  }),
-});
+const A = Schema.Never;
+const B = Schema.Never;
+const C = Schema.Never;
+const D = Schema.Never;
+const E = Schema.Never;
 
 type AllTrue<T extends boolean[]> = T extends [infer First, ...infer Rest]
   ? First extends true
@@ -79,16 +65,27 @@ type TestD = Types.Equals<D, Schema.Schema.Type<typeof D>>;
 type TestE = Types.Equals<E, Schema.Schema.Type<typeof E>>;
 
 /**
- * Test: expect `AllTests` to be true!
+ * Test: erwarte, dass `AllTests` true ist!
  */
 type AllTests = AllTrue<[TestA, TestB, TestC, TestD, TestE]>;
 //  	^?
 
 /**
- *  # Exercise 2:
+ * # Übung 2:
  *
- * First write a schema that transforms a string to a `URL` (I've provide a URL schema for you)
- * if you can: consider how to handle the URL constructor throwing an error
+ * Schreibe zuerst ein Schema, das einen String in eine `URL` umwandelt.
+ * Überlege dabei, wie du mit dem Fehler umgehst, den der URL-Konstruktor werfen kann.
+ *
+ * 💡 Tipps:
+ * - `Schema.transformOrFail` erlaubt Transformationen, die fehlschlagen können.
+ *   Es nimmt: Quell-Schema, Ziel-Schema, Decode-Funktion, Encode-Funktion.
+ * - `new URL(string)` wirft einen Fehler bei ungültigen URLs – fang das mit
+ *   `ParseResult.try({ try: ..., catch: ... })` ab.
+ * - `ParseResult.type(ast, input, message)` erstellt einen Parse-Fehler mit
+ *   einer benutzerdefinierten Nachricht.
+ * - Für den Filter (nur https): `Schema.filter(url => url.protocol === "https:")`.
+ * - Die beiden Schemas lassen sich mit `Schema.compose(URLFromString, IsHttps)`
+ *   verketten. Der Output des ersten wird zum Input des zweiten.
  */
 
 const URLSchema = Schema.declare((input): input is URL => input instanceof URL);
@@ -96,12 +93,12 @@ const URLSchema = Schema.declare((input): input is URL => input instanceof URL);
 const URLFromString: Schema.Schema<URL, string> = Schema.Any;
 
 /**
- * Now write a schema that filters out URLs that are not https
+ * Schreib hier ein Schema, das URLs filtert, die nicht https sind
  */
 const IsHttps: Schema.Schema<URL, URL> = Schema.Any;
 
 /**
- * Now using those, create a schema that can decode a string and asserts that it is a valid https URL
+ * Erstelle nun ein Schema, das einen String in eine URL umwandelt und dabei überprüft, dass es sich um eine gültige https-URL handelt
  */
 const HttpsURL: Schema.Schema<URL, string> = Schema.Any;
 
